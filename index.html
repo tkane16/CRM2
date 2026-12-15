@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Follow-Ups">
+<meta name="theme-color" content="#14213d">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Follow-Ups</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1f; --muted: #6e6e73; --line: #e4e2dc;
+    /* Brand colors — change them in the app under Settings → Brand colors. */
+    --accent: #c8102e; --brand: #14213d; --on-brand: #ffffff;
+    --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--card));
+    --warn: #b45309; --warn-soft: #fdf0e1;
+    --short: #c8102e; --medium: #b7791f; --long: #2f5f9f;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141414; --card: #1f1f1f; --ink: #f2f2f2; --muted: #9a9a9f; --line: #2e2e2e;
+      --accent-soft: color-mix(in srgb, var(--accent) 22%, var(--card));
+      --warn: #f0a35e; --warn-soft: #3a2a1a;
+      --short: #f07a8a; --medium: #e2b259; --long: #7fb6e0;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--brand); color: var(--on-brand);
+    padding: calc(env(safe-area-inset-top) + 10px) 18px 10px; display: flex; align-items: baseline; justify-content: space-between;
+  }
+  header h1 { font-size: 26px; margin: 0; letter-spacing: -0.02em; }
+  #status { font-size: 13px; color: var(--on-brand); opacity: 0.75; }
+  main { padding: 14px 16px calc(env(safe-area-inset-bottom) + 96px); max-width: 640px; margin: 0 auto; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; display: flex; background: var(--card);
+    border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  nav button { flex: 1; border: 0; background: none; padding: 10px 0 12px; font-size: 12px; color: var(--muted); font-weight: 500; }
+  nav button .ic { display: block; font-size: 20px; line-height: 1.2; }
+  nav button.on { color: var(--accent); }
+  @media (prefers-color-scheme: dark) {
+    nav button.on, .back, .scan, .quick a, .seg button.on, .seg button.on small, .badge, .kv a { color: color-mix(in srgb, var(--accent) 55%, #fff) !important; }
+  }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 22px 4px 8px; font-weight: 600; }
+  h2:first-child { margin-top: 6px; }
+  .card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--line); }
+  .list .row { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .list .row:last-child { border-bottom: 0; }
+  .row .main { flex: 1; min-width: 0; }
+  .row .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .sub { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .chev { color: var(--muted); font-size: 18px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .dot.short { background: var(--short); } .dot.medium { background: var(--medium); } .dot.long { background: var(--long); }
+  .badge { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; background: var(--accent-soft); color: var(--accent); }
+  .badge.late { background: var(--warn-soft); color: var(--warn); }
+  .badge.plain { background: transparent; color: var(--muted); font-weight: 500; padding: 0; }
+  .empty { text-align: center; color: var(--muted); padding: 34px 20px; }
+  .empty .big { font-size: 38px; margin-bottom: 6px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 4px 5px; font-weight: 500; }
+  input, textarea, select { width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; }
+  textarea { min-height: 80px; resize: vertical; }
+  .colorpick { display: flex; gap: 8px; }
+  input[type=color] { width: 48px; height: 46px; flex: none; padding: 3px; cursor: pointer; }
+  input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type=color]::-webkit-color-swatch { border: 0; border-radius: 7px; }
+  input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 14px; font: inherit; font-weight: 600;
+    background: var(--accent); color: #fff; margin-top: 12px; text-align: center; text-decoration: none; cursor: pointer; }
+  .btn.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .btn.danger { background: transparent; color: var(--warn); border: 1px solid var(--line); }
+  .btn:disabled { opacity: 0.5; }
+  .btnrow { display: flex; gap: 10px; }
+  .btnrow .btn { flex: 1; }
+  .seg { display: flex; gap: 8px; }
+  .seg button { flex: 1; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px;
+    padding: 10px 4px; font: inherit; font-size: 14px; font-weight: 500; }
+  .seg button small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+  .seg button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .seg button.on small { color: var(--accent); }
+  .scan { display: flex; align-items: center; justify-content: center; gap: 10px; border: 2px dashed var(--line);
+    border-radius: var(--radius); padding: 18px; font-weight: 600; color: var(--accent); background: var(--card); cursor: pointer; }
+  .scan input { display: none; }
+  .scanstate { font-size: 14px; color: var(--muted); text-align: center; margin-top: 8px; min-height: 20px; }
+  details { margin-top: 8px; font-size: 14px; color: var(--muted); }
+  details pre { white-space: pre-wrap; font: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; color: var(--ink); }
+  .detail-head { padding: 18px 16px; }
+  .detail-head .nm { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+  .detail-head .co { color: var(--muted); margin-top: 2px; }
+  .quick { display: flex; gap: 8px; margin-top: 12px; }
+  .quick a { flex: 1; text-align: center; text-decoration: none; background: var(--accent-soft); color: var(--accent);
+    border-radius: 10px; padding: 10px 4px; font-weight: 600; font-size: 14px; }
+  .quick a.off { opacity: 0.35; pointer-events: none; }
+  .kv { padding: 4px 16px 10px; }
+  .kv div { padding: 9px 0; border-bottom: 1px solid var(--line); display: flex; gap: 12px; }
+  .kv div:last-child { border-bottom: 0; }
+  .kv b { width: 100px; flex: none; color: var(--muted); font-weight: 500; font-size: 14px; padding-top: 1px; }
+  .kv span { flex: 1; word-break: break-word; white-space: pre-wrap; }
+  .hist { padding: 6px 16px; }
+  .hist div { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .hist div:last-child { border-bottom: 0; }
+  .hist time { color: var(--muted); margin-right: 8px; }
+  .back { background: none; border: 0; color: var(--accent); font: inherit; font-weight: 600; padding: 4px 0 10px; cursor: pointer; }
+  .search { margin-bottom: 12px; }
+  .note { font-size: 14px; color: var(--muted); margin: 8px 4px; }
+  .three { display: flex; gap: 8px; } .three > div { flex: 1; } .three label { margin-top: 6px; }
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 80px); transform: translateX(-50%);
+    background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 500;
+    opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+  .dot.off { background: var(--line); border: 1px solid var(--muted); }
+  .dot.inl { display: inline-block; margin-left: 6px; }
+  .muted { color: var(--muted); }
+  .note.warn { color: var(--warn); }
+  .card.pad { padding: 4px 14px 14px; }
+  .card.pad b { display: block; margin-top: 14px; }
+  textarea.tall { min-height: 170px; }
+  .compose { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 4px; }
+  .compose label { margin-left: 0; }
+  details.tpl { padding: 12px 14px; border-bottom: 1px solid var(--line); margin: 0; color: var(--ink); }
+  details.tpl:last-child { border-bottom: 0; }
+  details.tpl summary { cursor: pointer; line-height: 1.35; }
+  details.tpl label { margin-left: 0; }
+  .quick a.sel { background: var(--accent); color: #fff !important; }
+</style>
+</head>
+<body>
+<header><h1 id="title">Follow-Ups</h1><span id="status"></span></header>
+<main id="view"></main>
+<nav id="tabs">
+  <button data-tab="due" onclick="go('due')"><span class="ic">◎</span>Today</button>
+  <button data-tab="all" onclick="go('all')"><span class="ic">☰</span>All</button>
+  <button data-tab="add" onclick="startAdd()"><span class="ic">＋</span>Add</button>
+  <button data-tab="settings" onclick="go('settings')"><span class="ic">⚙︎</span>Settings</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   Follow-Ups CRM — a small personal CRM that lives on GitHub.
+   Your customer list is saved to contacts.json in your PRIVATE
+   data repository. This page only holds the app, never the data.
+   ============================================================ */
+
+const CFG_KEY = 'followups.config.v1';
+const DATA_FILE = 'contacts.json';
+
+/* Follow-up plans. Editable in Settings → Follow-up plans. */
+const DEFAULT_PLANS = {
+  commercial: { shortSteps: [3, 5, 7], mediumDays: 30, toLongMonths: 6, longDays: 90 },
+  residential: { steps: [3, 5, 7, 7] }
+};
+/* ---------- follow-up message templates, one per step ----------
+   Every message assumes the customer has ALREADY RECEIVED A PRICE (a quote/proposal).
+   Built on: follow up about the exact thing they asked for; one message = one job;
+   make replying effortless (yes/no, pick A or B, one word); surface the real objection
+   (price, timing, scope, trust, who decides); show the cost of waiting; take effort off their plate;
+   no-oriented questions ("have you given up…"); short "9-word" check-ins; a clean, respectful close-out.
+   Placeholders: {first} = first name, {need} = "What they need" on the contact. */
+const SEQUENCE = [
+  { key: 'commercial.short.0', label: 'Commercial · Short #1', when: '3 days after adding', angle: 'Open the door to questions about the quote: ask which line item to explain.',
+    text: "Hi {first}, did the quote for {need} come through clearly? There's usually one line item people want explained. Which one can I walk you through?",
+    subject: 'Questions on the quote?',
+    body: "Hi {first},\n\nDid the quote for {need} come through clearly?\n\nThere's usually one line item people want explained, whether it's the scope, the materials, or what's included in the warranty.\n\nWhich one can I walk you through?\n\nThanks!" },
+  { key: 'commercial.short.1', label: 'Commercial · Short #2', when: '5 days later', angle: 'Help them compare bids apples to apples, and take that work off their plate.',
+    text: "{first}, if you're comparing quotes on {need}, I'm happy to line them up side by side with you. Roofing bids can look far apart because of things that aren't obvious, like tear-off, flashing, insulation and warranty. Want me to do a quick apples-to-apples check?",
+    subject: 'Comparing quotes?',
+    body: "Hi {first},\n\nIf you're comparing quotes on {need}, I'm happy to line them up side by side with you.\n\nRoofing bids can look far apart for reasons that aren't obvious:\n1. Tear-off versus going over the existing roof\n2. Flashing, edge metal and penetrations\n3. Insulation\n4. What the warranty actually covers\n\nSend them over and I'll do a quick apples-to-apples check, even if mine isn't the one you pick.\n\nThanks!" },
+  { key: 'commercial.short.2', label: 'Commercial · Short #3', when: '7 days later', angle: 'Cost of waiting on the price they have, then an either/or question so any answer is a reply.',
+    text: "{first}, the quote for {need} assumes the roof stays the way it is today. Once water gets into the insulation and decking, a repair number can turn into a replacement number. Would it help to set a start date now, or should I check back next month?",
+    subject: 'Start date or next month?',
+    body: "Hi {first},\n\nThe quote for {need} assumes the roof stays the way it is today. Once water gets into the insulation and decking, a repair number can turn into a replacement number.\n\nSo I'll make it simple. Which works better:\n\nA) Set a start date now\nB) I check back with you next month\n\nJust reply A or B.\n\nThanks!" },
+  { key: 'commercial.medium.0', label: 'Commercial · Medium #1', when: 'First monthly follow-up', angle: 'The short check-in: one plain question, nothing else.',
+    text: "{first}, are you still planning to move forward on {need}?",
+    subject: '{first}?',
+    body: "Hi {first},\n\nAre you still planning to move forward on {need}?" },
+  { key: 'commercial.medium.1', label: 'Commercial · Medium #2', when: 'Monthly', angle: 'No-oriented question that invites them to tell you the real reason they stalled.',
+    text: "Hi {first}, have you given up on {need}, or did the number just land at a bad time?",
+    subject: 'Have you given up on this?',
+    body: "Hi {first},\n\nHave you given up on {need}, or did the number just land at a bad time?\n\nEither answer helps. If it's timing or budget, there may be a way to make it work." },
+  { key: 'commercial.medium.2', label: 'Commercial · Medium #3', when: 'Monthly', angle: 'Handle the price objection head-on: offer to adjust scope or phase the work.',
+    text: "{first}, if the price on {need} came in higher than you planned, tell me. There are often ways to adjust the scope or phase the work so the most important part gets done now. Want me to look at options?",
+    subject: 'If the number was the problem',
+    body: "Hi {first},\n\nIf the price on {need} came in higher than you planned, I'd rather know than guess.\n\nThere are often ways to make it work:\n1. Adjust the scope to what matters most right now\n2. Phase the work over two budget periods\n3. Look at a different material or system\n\nWant me to put together a couple of options?\n\nThanks!" },
+  { key: 'commercial.medium.3', label: 'Commercial · Medium #4', when: 'Monthly', angle: 'Timing that is true: schedules fill after storms. Offer to lock in their date.',
+    text: "{first}, heads up: right after a big storm, everyone calls at once and schedules fill up for weeks. If you want {need} done on your timeline, getting a date on the calendar now beats waiting in line. Want me to pencil one in?",
+    subject: 'Before the next storm',
+    body: "Hi {first},\n\nA heads up: right after a big storm, everyone calls at once and schedules fill up for weeks.\n\nIf you want {need} done on your timeline, not the weather's, getting a date on the calendar now beats waiting in line with an active leak.\n\nWant me to pencil in a start date?\n\nThanks!" },
+  { key: 'commercial.medium.4', label: 'Commercial · Medium #5', when: 'Monthly', angle: 'Ask directly what is in the way, with easy one-word options.',
+    text: "Hi {first}, straight question on {need}: what would need to change for you to say yes? Price, timing, scope, or something else? A one-word answer is plenty.",
+    subject: "What's in the way?",
+    body: "Hi {first},\n\nStraight question on {need}: what would need to change for you to say yes?\n\n1. Price\n2. Timing\n3. Scope\n4. Something else\n\nA one-word answer is plenty, and I'll take it from there.\n\nThanks!" },
+  { key: 'commercial.medium.5', label: 'Commercial · Medium #6', when: 'Monthly', angle: 'Reach the other decision makers: offer to present the quote for them.',
+    text: "{first}, is anyone else weighing in on the decision for {need}? I'm happy to walk them through the quote directly so you don't have to relay everything.",
+    subject: 'Anyone else deciding?',
+    body: "Hi {first},\n\nIs anyone else weighing in on the decision for {need}, like an owner, a board or a property manager?\n\nI'm happy to walk them through the quote directly so you don't have to relay every detail. Just reply with their name and the best way to reach them.\n\nThanks!" },
+  { key: 'commercial.long.0', label: 'Commercial · Long #1', when: 'First quarterly follow-up', angle: 'Easiest possible reply: done, or still on the list.',
+    text: "Hi {first}, it's been a while since I sent the quote for {need}. Did you end up getting it done, or is it still on the list?",
+    subject: 'Done, or still on the list?',
+    body: "Hi {first},\n\nIt's been a while since I sent the quote for {need}, so a quick check: did you end up getting it done, or is it still on the list?\n\nEither answer helps me keep my notes straight.\n\nThanks!" },
+  { key: 'commercial.long.1', label: 'Commercial · Long #2', when: 'Quarterly', angle: 'Offer an updated quote: a fresh look so they are working with current numbers.',
+    text: "{first}, a few months of weather can change a roof. If {need} is still open, want me to take a fresh, no-obligation look and update the quote so you're working with current numbers?",
+    subject: 'Updated numbers?',
+    body: "Hi {first},\n\nA few months of weather can change a roof, and the quote I sent for {need} is based on what I saw back then.\n\nIf it's still open, want me to take a fresh, no-obligation look and update the quote, so you're working with current numbers when you're ready?\n\nThanks!" },
+  { key: 'commercial.long.2', label: 'Commercial · Long #3', when: 'Quarterly', angle: 'Pattern interrupt: a one-word answer.',
+    text: "{first}, one word is fine: on {need}, is it 'done', 'later', or 'now'?",
+    subject: 'One word',
+    body: "Hi {first},\n\nOne word is all I need: on {need}, is it 'done', 'later', or 'now'?\n\nThanks!" },
+  { key: 'commercial.long.3', label: 'Commercial · Long #4', when: 'Quarterly', angle: 'Standing offer: tell them exactly when to reach out, and that you will move fast.',
+    text: "Hi {first}, I'll keep this short. If {need} ever turns urgent, like a new leak, an inspection, or a tenant complaint, just reply to this. I'll get you an updated price fast and make it a priority.",
+    subject: 'If it turns urgent',
+    body: "Hi {first},\n\nI'll keep this short.\n\nIf {need} ever turns urgent, like a new leak, an upcoming inspection, or a tenant complaint, just reply to this email. I'll get you an updated price fast and make it a priority.\n\nThanks!" },
+  { key: 'residential.0', label: 'Residential #1', when: '3 days after adding', angle: 'Personal and helpful: invite their one question about the quote.',
+    text: "Hi {first}! Did the quote for {need} make sense? Most homeowners have a question or two once they've had time to look it over, about materials, timing or what's included. What's the one thing I can clear up?",
+    subject: 'Your one question',
+    body: "Hi {first},\n\nDid the quote for {need} make sense?\n\nMost homeowners end up with a question or two once they've had time to look it over, about materials, colors, timing, what's included, or what insurance might cover.\n\nWhat's the one thing I can clear up for you?\n\nThanks!" },
+  { key: 'residential.1', label: 'Residential #2', when: '5 days later', angle: 'Lower the risk: show exactly how the job goes so saying yes feels safe.',
+    text: "Hi {first}, picking a roofer is a big decision. If it helps you decide on the quote for {need}, I'm happy to walk you through exactly how the job goes, day one to cleanup, so there are no surprises. Would a quick 10-minute call work this week?",
+    subject: 'What to expect, start to finish',
+    body: "Hi {first},\n\nPicking a roofer is a big decision, and most of the stress comes from not knowing what to expect.\n\nIf it helps you decide on the quote for {need}, I'm happy to walk you through exactly how the job goes: what happens each day, how your yard and home are protected, and how cleanup works. No pressure, just no surprises.\n\nWould a quick 10-minute call work this week?\n\nThanks!" },
+  { key: 'residential.2', label: 'Residential #3', when: '7 days later', angle: 'Two easy paths forward: compare quotes together, or hold a start date.',
+    text: "{first}, two ways I can help with {need}: if you're comparing quotes, I'll look at them side by side with you so you're comparing the same materials and warranty. Or, if you're leaning yes, I can hold a start date while you finalize. Which would help more?",
+    subject: 'Two ways I can help',
+    body: "Hi {first},\n\nTwo ways I can help with {need}, whichever is more useful:\n\nA) If you're comparing quotes, I'll go through them side by side with you so you're comparing the same materials and warranty.\n\nB) If you're leaning yes, I can hold a start date while you finalize, so you get the date you want.\n\nJust reply A or B.\n\nThanks!" },
+  { key: 'residential.3', label: 'Residential #4 (last)', when: '7 days later, then follow-ups stop', angle: 'Respectful close-out with a no-oriented question. Easy to say "not yet".',
+    text: "Hi {first}, should I close out the quote for {need}? No hard feelings either way, I just don't want to keep bugging you. If you're still deciding, reply 'not yet' and I'll keep it open.",
+    subject: 'Should I close out your quote?',
+    body: "Hi {first},\n\nShould I close out the quote for {need}?\n\nNo hard feelings either way. I just don't want to keep bugging you.\n\nIf you're still deciding, reply 'not yet' and I'll keep it open.\n\nThanks!" }
+];
+const SEQ = Object.fromEntries(SEQUENCE.map(s => [s.key, s]));
+
+const DEFAULT_SETTINGS = { plans: DEFAULT_PLANS, sequence: {} };
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+const PLAN_LABEL = { commercial: 'Commercial', residential: 'Residential' };
+const STAGE_LABEL = { short: 'Short', medium: 'Medium', long: 'Long', off: 'Off' };
+
+let cfg = readConfig();
+let db = { contacts: [], settings: clone(DEFAULT_SETTINGS) };
+let sha = null;
+let loaded = false;
+let ui = { tab: 'due', viewId: null, form: null, search: '', drafts: {} };
+
+/* ---------- brand colors ---------- */
+const DEFAULT_COLORS = { accent: '#c8102e', brand: '#14213d' };
+const COLOR_CACHE = 'followups.colors.v1';
+function textOn(hex) { const n = parseInt(hex.slice(1), 16); const r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 170 ? '#1d1d1f' : '#ffffff'; }
+function applyColors(c) {
+  const col = { ...DEFAULT_COLORS, ...(c || {}) };
+  const st = document.documentElement.style;
+  st.setProperty('--accent', col.accent); st.setProperty('--brand', col.brand); st.setProperty('--on-brand', textOn(col.brand));
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', col.brand);
+  try { localStorage.setItem(COLOR_CACHE, JSON.stringify(col)); } catch (e) {}
+}
+try { applyColors(JSON.parse(localStorage.getItem(COLOR_CACHE))); } catch (e) { applyColors(); }
+
+/* ---------- small helpers ---------- */
+function readConfig() { try { return JSON.parse(localStorage.getItem(CFG_KEY)) || null; } catch (e) { return null; } }
+function writeConfig(c) { try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (e) {} cfg = c; }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+function $(id) { return document.getElementById(id); }
+function fmt(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function today() { return fmt(new Date()); }
+function parseDate(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+function addDays(s, n) { const d = parseDate(s); d.setDate(d.getDate() + Number(n)); return fmt(d); }
+function addMonths(s, n) { const d = parseDate(s); const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + Number(n)); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return fmt(d); }
+function diffDays(a, b) { const u = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((u(b) - u(a)) / 86400000); }
+function nice(s) { if (!s) return '—'; return parseDate(s).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: parseDate(s).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); }
+function newId() { return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); }
+function setStatus(t) { $('status').textContent = t || ''; }
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2200); }
+function digits(s) { return String(s || '').replace(/[^\d+]/g, ''); }
+function isIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function dueBadge(c) {
+  if (c.stage === 'off') return '<span class="badge plain">Off</span>';
+  if (!c.nextFollowUp) return '<span class="badge plain">No date</span>';
+  const d = diffDays(today(), c.nextFollowUp);
+  if (d < 0) return `<span class="badge late">${-d} day${d === -1 ? '' : 's'} late</span>`;
+  if (d === 0) return '<span class="badge">Today</span>';
+  if (d === 1) return '<span class="badge plain">Tomorrow</span>';
+  return `<span class="badge plain">${esc(nice(c.nextFollowUp))}</span>`;
+}
+
+/* ---------- follow-up plans ---------- */
+function plans() {
+  const p = (db.settings && db.settings.plans) || {};
+  return { commercial: { ...DEFAULT_PLANS.commercial, ...(p.commercial || {}) }, residential: { ...DEFAULT_PLANS.residential, ...(p.residential || {}) } };
+}
+function stepsFor(c) { const P = plans(); return c.plan === 'residential' ? P.residential.steps : P.commercial.shortSteps; }
+// Bring contacts saved by older versions of the app onto the new plan fields.
+function normalize(c) {
+  if (!c.plan) {
+    c.plan = 'commercial';
+    c.stage = ['short', 'medium', 'long'].includes(c.cadence) ? c.cadence : 'short';
+    const contacted = (c.history || []).filter(h => !/\(automatic\)/.test(h.note || '')).length;
+    c.step = c.stage === 'short' ? Math.min(contacted, stepsFor(c).length - 1) : 0;
+    c.stageSince = c.cadenceSince || c.created || today();
+  }
+  if (!c.stage) c.stage = 'short';
+  if (typeof c.step !== 'number') c.step = 0;
+  delete c.cadence; delete c.cadenceSince;
+  return c;
+}
+// Where a contact is in its plan, in words.
+function stageText(c) {
+  const P = plans(), steps = stepsFor(c);
+  if (c.stage === 'off') return 'Follow-ups off';
+  if (c.plan === 'residential') return `Follow-up ${Math.min(c.step + 1, steps.length)} of ${steps.length}`;
+  if (c.stage === 'short') return `Short · follow-up ${Math.min(c.step + 1, steps.length)} of ${steps.length}`;
+  if (c.stage === 'medium') return `Medium · every ${P.commercial.mediumDays} days`;
+  return `Long · every ${P.commercial.longDays} days`;
+}
+function whatNext(c) {
+  const P = plans(), steps = stepsFor(c);
+  if (c.stage === 'off') return '';
+  if (c.plan === 'residential') {
+    const left = steps.length - c.step - 1;
+    return left > 0 ? `Then every ${steps.slice(c.step + 1).join(', ')} days, then follow-ups stop.` : 'This is the last follow-up. They stop after you mark it done.';
+  }
+  if (c.stage === 'short') {
+    const rest = steps.slice(c.step + 1);
+    return rest.length ? `Then ${rest.join(', ')} days, then Medium (every ${P.commercial.mediumDays} days).` : `Moves to Medium (every ${P.commercial.mediumDays} days) after this follow-up.`;
+  }
+  if (c.stage === 'medium' && Number(P.commercial.toLongMonths) > 0) return `Moves to Long (every ${P.commercial.longDays} days) after ${P.commercial.toLongMonths} months on Medium (around ${nice(addMonths(c.stageSince || today(), P.commercial.toLongMonths))}).`;
+  if (c.stage === 'long') return 'Continues until you turn follow-ups off.';
+  return '';
+}
+function dotClass(c) { return c.stage === 'off' ? 'off' : c.stage; }
+// Start (or restart) a contact's plan from the first step.
+function startPlan(c, plan, base) {
+  c.plan = plan; c.stage = 'short'; c.step = 0; c.stageSince = base;
+  c.nextFollowUp = addDays(base, stepsFor(c)[0]);
+}
+// After a follow-up is done: move one step along the plan. Returns a short note for the history, if the stage changed.
+function advance(c, t) {
+  const P = plans(), steps = stepsFor(c);
+  if (c.stage === 'off') return null;
+  if (c.stage === 'short') {
+    c.step += 1;
+    if (c.step < steps.length) { c.nextFollowUp = addDays(t, steps[c.step]); return null; }
+    if (c.plan === 'residential') { c.stage = 'off'; c.nextFollowUp = null; return 'Plan finished — follow-ups off (automatic)'; }
+    c.stage = 'medium'; c.step = 0; c.stageSince = t; c.nextFollowUp = addDays(t, P.commercial.mediumDays);
+    return 'Moved to Medium (automatic)';
+  }
+  if (c.stage === 'medium') {
+    // Switch to Long once the next Medium follow-up would land past the Medium period (default 6 months).
+    if (Number(P.commercial.toLongMonths) > 0 && addDays(t, P.commercial.mediumDays) > addMonths(c.stageSince || t, P.commercial.toLongMonths)) {
+      c.stage = 'long'; c.step = 0; c.stageSince = t; c.nextFollowUp = addDays(t, P.commercial.longDays);
+      return 'Moved to Long (automatic)';
+    }
+    c.step += 1; c.nextFollowUp = addDays(t, P.commercial.mediumDays); return null;
+  }
+  c.step += 1; c.nextFollowUp = addDays(t, P.commercial.longDays); return null;
+}
+function setStage(c, stage, t) {
+  const P = plans();
+  c.stage = stage; c.stageSince = t;
+  if (stage === 'short') { c.step = 0; c.nextFollowUp = addDays(t, stepsFor(c)[0]); }
+  if (stage === 'medium') c.nextFollowUp = addDays(t, P.commercial.mediumDays);
+  if (stage === 'long') c.nextFollowUp = addDays(t, P.commercial.longDays);
+}
+
+/* ---------- GitHub storage ---------- */
+function b64encode(str) { const bytes = new TextEncoder().encode(str); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); }
+function b64decode(b64) { const bin = atob(String(b64).replace(/\s/g, '')); return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))); }
+function gh(path, opts = {}) {
+  return fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}`, {
+    ...opts, cache: 'no-store',
+    headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.headers || {}) }
+  });
+}
+async function ghError(r) {
+  if (r.status === 401) return 'GitHub did not accept your key. It may be mistyped or expired — fix it in Settings.';
+  if (r.status === 403) return 'Your GitHub key is not allowed to change this repository. Check that it has "Contents: Read and write" access.';
+  if (r.status === 404) return 'GitHub could not find your data repository. Check the username and repository name in Settings, and that your key has access to it.';
+  try { const j = await r.json(); return j.message || ('GitHub error ' + r.status); } catch (e) { return 'GitHub error ' + r.status; }
+}
+async function loadData() {
+  const r = await gh(DATA_FILE);
+  if (r.status === 404) {
+    const repoCheck = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`, { cache: 'no-store', headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' } });
+    if (!repoCheck.ok) { const e = new Error(await ghError(repoCheck)); e.status = repoCheck.status; throw e; }
+    db = { contacts: [], settings: clone(DEFAULT_SETTINGS) }; sha = null; loaded = true; return;
+  }
+  if (!r.ok) { const e = new Error(await ghError(r)); e.status = r.status; throw e; }
+  const j = await r.json();
+  sha = j.sha;
+  const parsed = JSON.parse(b64decode(j.content) || '{}');
+  const s = parsed.settings || {};
+  db = {
+    contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
+    settings: { ...s, plans: s.plans || DEFAULT_PLANS, sequence: s.sequence || {} }
+  };
+  ['short', 'medium', 'long', 'toMediumDays', 'toLongMonths', 'me', 'templates'].forEach(k => delete db.settings[k]); // old settings
+  db.contacts.forEach(normalize);
+  if (db.settings.colors) applyColors(db.settings.colors);
+  loaded = true;
+}
+async function saveData(message) {
+  const body = { message, content: b64encode(JSON.stringify(db, null, 2) + '\n') };
+  if (sha) body.sha = sha;
+  const r = await gh(DATA_FILE, { method: 'PUT', body: JSON.stringify(body) });
+  if (!r.ok) { const e = new Error(await ghError(r)); e.status = r.status; throw e; }
+  const j = await r.json();
+  sha = j.content.sha;
+}
+// Always re-read the latest file, apply the change, then save — so edits never overwrite each other.
+async function change(message, fn) {
+  setStatus('Saving…');
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await loadData();
+      const result = fn(db);
+      await saveData(message);
+      setStatus('Saved');
+      setTimeout(() => setStatus(''), 1500);
+      return result === undefined ? true : result;
+    } catch (e) {
+      if ((e.status === 409 || e.status === 422) && attempt < 2) continue;
+      setStatus('Not saved');
+      alert('Could not save.\n\n' + e.message);
+      return false;
+    }
+  }
+}
+async function refresh() {
+  if (!cfg) return;
+  setStatus('Loading…');
+  try { await loadData(); setStatus(''); }
+  catch (e) { setStatus('Offline'); if (ui.tab !== 'settings') ui.loadError = e.message; }
+  render();
+}
+
+/* ---------- navigation ---------- */
+function go(tab) { if (tab === 'due' || tab === 'all') ui.lastList = tab; ui.tab = tab; ui.viewId = null; ui.form = null; render(); window.scrollTo(0, 0); }
+function openContact(id) { if (ui.viewId !== id) ui.cnote = ''; ui.tab = 'view'; ui.viewId = id; ui.compose = null; render(); window.scrollTo(0, 0); }
+function render() {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === (ui.tab === 'view' ? '' : ui.tab === 'edit' ? 'add' : ui.tab)));
+  const v = $('view');
+  if (!cfg) { $('title').textContent = 'Welcome'; v.innerHTML = settingsHTML(true); return; }
+  if (ui.loadError && ui.tab !== 'settings') {
+    $('title').textContent = 'Follow-Ups';
+    v.innerHTML = `<div class="card empty"><div class="big">⚠︎</div>${esc(ui.loadError)}<button class="btn" onclick="ui.loadError=null;refresh()">Try again</button><button class="btn secondary" onclick="ui.loadError=null;go('settings')">Open Settings</button></div>`;
+    return;
+  }
+  if (!loaded && ui.tab !== 'settings') { v.innerHTML = '<div class="empty">Loading your contacts…</div>'; return; }
+  const titles = { due: 'Today', all: 'All contacts', add: 'New contact', edit: 'Edit contact', settings: 'Settings', view: 'Contact' };
+  $('title').textContent = titles[ui.tab] ?? 'Follow-Ups';
+  if (ui.tab === 'due') v.innerHTML = dueHTML();
+  else if (ui.tab === 'all') { v.innerHTML = allHTML(); const s = $('search'); if (s && ui.focusSearch) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
+  else if (ui.tab === 'add' || ui.tab === 'edit') v.innerHTML = formHTML();
+  else if (ui.tab === 'view') v.innerHTML = viewHTML();
+  else if (ui.tab === 'settings') v.innerHTML = settingsHTML(false);
+}
+
+/* ---------- lists ---------- */
+function rowHTML(c) {
+  const sub = [c.company && c.name ? c.company : '', PLAN_LABEL[c.plan], c.stage === 'off' ? 'Off' : (c.plan === 'residential' ? '' : STAGE_LABEL[c.stage])].filter(Boolean).join(' · ');
+  return `<div class="row" onclick="openContact('${esc(c.id)}')">
+    <span class="dot ${esc(dotClass(c))}"></span>
+    <div class="main"><div class="name">${esc(c.name || c.company || 'Unnamed')}</div><div class="sub">${esc(sub)}</div></div>
+    ${dueBadge(c)}<span class="chev">›</span></div>`;
+}
+function section(title, items) { return items.length ? `<h2>${esc(title)}</h2><div class="card list">${items.map(rowHTML).join('')}</div>` : ''; }
+function dueHTML() {
+  const t = today();
+  const active = db.contacts.filter(c => c.stage !== 'off' && c.nextFollowUp).sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp) || (a.name || '').localeCompare(b.name || ''));
+  const late = active.filter(c => c.nextFollowUp < t);
+  const now = active.filter(c => c.nextFollowUp === t);
+  const soon = active.filter(c => c.nextFollowUp > t && diffDays(t, c.nextFollowUp) <= 7);
+  if (!db.contacts.length) return `<div class="card empty"><div class="big">👋</div>No contacts yet.<br>Tap <b>Add</b> to scan your first business card.<button class="btn" onclick="startAdd()">Add a contact</button></div>`;
+  let html = '';
+  if (!late.length && !now.length) html += `<div class="card empty"><div class="big">✓</div>You're all caught up for today.</div>`;
+  html += section(`Overdue (${late.length})`, late) + section(`Due today (${now.length})`, now) + section('Coming up this week', soon);
+  return html;
+}
+function allHTML() {
+  const q = ui.search.trim().toLowerCase();
+  let list = [...db.contacts].sort((a, b) => (a.name || a.company || '').localeCompare(b.name || b.company || ''));
+  if (q) list = list.filter(c => [c.name, c.company, c.title, c.email, c.phone, c.notes, PLAN_LABEL[c.plan]].some(f => String(f || '').toLowerCase().includes(q)));
+  return `<input id="search" class="search" type="search" placeholder="Search name, company, notes…" value="${esc(ui.search)}" oninput="ui.search=this.value;ui.focusSearch=true;render()">
+    ${list.length ? `<div class="card list">${list.map(rowHTML).join('')}</div>` : `<div class="empty">${q ? 'No matches.' : 'No contacts yet.'}</div>`}
+    <p class="note">${db.contacts.length} contact${db.contacts.length === 1 ? '' : 's'} · <span class="dot short inl"></span> short <span class="dot medium inl"></span> medium <span class="dot long inl"></span> long <span class="dot off inl"></span> off</p>`;
+}
+
+/* ---------- contact detail ---------- */
+function seg(options, current, handler) {
+  return `<div class="seg">${options.map(([val, label, small]) => `<button type="button" class="${current === val ? 'on' : ''}" onclick="${handler.replace('{v}', val)}">${esc(label)}${small ? `<small>${esc(small)}</small>` : ''}</button>`).join('')}</div>`;
+}
+function viewHTML() {
+  const c = db.contacts.find(x => x.id === ui.viewId);
+  if (!c) return `<button class="back" onclick="go('due')">‹ Back</button><div class="empty">This contact no longer exists.</div>`;
+  const id = esc(c.id), tel = digits(c.phone), P = plans();
+  const hist = (c.history || []).slice().reverse();
+  const rows = [['Needs', c.need], ['Title', c.title], ['Company', c.company], ['Phone', c.phone], ['Email', c.email], ['Website', c.website], ['Address', c.address], ['Notes', c.notes]].filter(r => r[1]);
+  const off = c.stage === 'off';
+  return `<button class="back" onclick="go(ui.lastList||'due')">‹ Back</button>
+  <div class="card detail-head">
+    <div class="nm">${esc(c.name || c.company || 'Unnamed')}</div>
+    <div class="co">${esc([c.title, c.name ? c.company : ''].filter(Boolean).join(' · '))}</div>
+    <div class="quick">
+      <a class="${tel ? '' : 'off'}" href="tel:${esc(tel)}">Call</a>
+      <a class="${tel ? '' : 'off'} ${ui.compose === 'text' ? 'sel' : ''}" href="#" onclick="openCompose('${id}','text');return false">Text</a>
+      <a class="${c.email ? '' : 'off'} ${ui.compose === 'email' ? 'sel' : ''}" href="#" onclick="openCompose('${id}','email');return false">Email</a>
+    </div>
+    ${ui.compose ? composeHTML(c) : ''}
+  </div>
+  <h2>Follow-up</h2>
+  <div class="card kv">
+    <div><b>Next</b><span>${off ? 'Follow-ups are off' : `${esc(nice(c.nextFollowUp))} &nbsp;${c.nextFollowUp && diffDays(today(), c.nextFollowUp) <= 1 ? dueBadge(c) : ''}`}</span></div>
+    <div><b>Plan</b><span>${esc(PLAN_LABEL[c.plan])} · ${esc(stageText(c))}${whatNext(c) ? `<br><small class="muted">${esc(whatNext(c))}</small>` : ''}</span></div>
+    <div><b>Last contact</b><span>${esc(nice(c.lastContacted))}</span></div>
+  </div>
+  ${off ? `<button class="btn" onclick="restartPlan('${id}')">Restart follow-ups</button>` : `
+  <label for="cnote">Note about this follow-up (optional)</label>
+  <textarea id="cnote" placeholder="e.g. Left voicemail, wants a quote in January">${esc(ui.cnote || '')}</textarea>
+  <button class="btn" onclick="markContacted('${id}')">✓ Mark as contacted</button>
+  <div class="btnrow">
+    <button class="btn secondary" onclick="snooze('${id}', 1)">Snooze 1 day</button>
+    <button class="btn secondary" onclick="snooze('${id}', 7)">Snooze 1 week</button>
+  </div>`}
+  <label>Customer type</label>
+  ${seg([['commercial', 'Commercial'], ['residential', 'Residential']], c.plan, `changePlan('${id}','{v}')`)}
+  ${c.plan === 'commercial' && !off ? `<label>Stage</label>
+  ${seg([['short', 'Short', P.commercial.shortSteps.join(', ') + ' days'], ['medium', 'Medium', 'every ' + P.commercial.mediumDays + ' days'], ['long', 'Long', 'every ' + P.commercial.longDays + ' days']], c.stage, `changeStage('${id}','{v}')`)}` : ''}
+  ${off ? '' : `<button class="btn danger" onclick="stopFollowUps('${id}')">Turn off follow-ups</button>`}
+  ${rows.length ? `<h2>Details</h2><div class="card kv">${rows.map(([k, v]) => `<div><b>${k}</b><span>${linkify(k, v)}</span></div>`).join('')}</div>` : ''}
+  ${hist.length ? `<h2>History</h2><div class="card hist">${hist.map(h => `<div><time>${esc(nice(h.date))}</time>${esc(h.note || 'Contacted')}</div>`).join('')}</div>` : ''}
+  <button class="btn secondary" onclick="startEdit('${id}')">Edit details</button>`;
+}
+function linkify(k, v) {
+  if (k === 'Phone') return `<a href="tel:${esc(digits(v))}">${esc(v)}</a>`;
+  if (k === 'Email') return `<a href="mailto:${esc(v)}">${esc(v)}</a>`;
+  if (k === 'Website') return `<a href="${esc(/^https?:/i.test(v) ? v : 'https://' + v)}" target="_blank" rel="noopener">${esc(v)}</a>`;
+  if (k === 'Address') return `<a href="https://maps.apple.com/?q=${encodeURIComponent(v)}" target="_blank" rel="noopener">${esc(v)}</a>`;
+  return esc(v);
+}
+function keepNote() { ui.cnote = $('cnote')?.value || ''; }
+async function markContacted(id) {
+  const note = ($('cnote')?.value || '').trim();
+  const t = today();
+  let msg = null;
+  const ok = await change('Contacted', d => {
+    const c = d.contacts.find(x => x.id === id); if (!c) return;
+    c.lastContacted = t;
+    (c.history = c.history || []).push({ date: t, note: note || 'Contacted' });
+    msg = advance(c, t);
+    if (msg) c.history.push({ date: t, note: msg });
+  });
+  if (ok) {
+    ui.cnote = ''; ui.compose = null; Object.keys(ui.drafts).forEach(k => k.startsWith(id + ':') && delete ui.drafts[k]);
+    const c = db.contacts.find(x => x.id === id);
+    toast(c?.stage === 'off' ? 'Done — follow-ups finished' : 'Next follow-up: ' + nice(c?.nextFollowUp) + (msg ? ' · ' + msg.replace(' (automatic)', '') : ''));
+    render();
+  }
+}
+async function snooze(id, days) {
+  keepNote();
+  const ok = await change('Snoozed', d => { const c = d.contacts.find(x => x.id === id); if (c) c.nextFollowUp = addDays(today(), days); });
+  if (ok) { toast(days === 1 ? 'Moved to tomorrow' : 'Moved to next week'); render(); }
+}
+async function changePlan(id, plan) {
+  const c0 = db.contacts.find(x => x.id === id); if (!c0 || c0.plan === plan) return;
+  keepNote();
+  if (!confirm(`Switch to ${PLAN_LABEL[plan]}? Their follow-ups restart from the first step (${stepsFor({ plan })[0]} days from today).`)) { render(); return; }
+  const ok = await change('Changed to ' + PLAN_LABEL[plan], d => {
+    const c = d.contacts.find(x => x.id === id); if (!c) return;
+    startPlan(c, plan, today());
+    (c.history = c.history || []).push({ date: today(), note: 'Changed to ' + PLAN_LABEL[plan] });
+  });
+  if (ok) { toast(PLAN_LABEL[plan] + ' · next ' + nice(db.contacts.find(x => x.id === id)?.nextFollowUp)); render(); }
+}
+async function changeStage(id, stage) {
+  const c0 = db.contacts.find(x => x.id === id); if (!c0 || c0.stage === stage) return;
+  keepNote();
+  const ok = await change('Changed stage to ' + STAGE_LABEL[stage], d => {
+    const c = d.contacts.find(x => x.id === id); if (!c) return;
+    setStage(c, stage, today());
+    (c.history = c.history || []).push({ date: today(), note: 'Moved to ' + STAGE_LABEL[stage] });
+  });
+  if (ok) { toast(STAGE_LABEL[stage] + ' · next ' + nice(db.contacts.find(x => x.id === id)?.nextFollowUp)); render(); }
+}
+async function stopFollowUps(id) {
+  if (!confirm('Turn off follow-ups for this contact? They stay in your list and you can restart any time.')) return;
+  keepNote();
+  const ok = await change('Turned off follow-ups', d => {
+    const c = d.contacts.find(x => x.id === id); if (!c) return;
+    c.stage = 'off'; c.nextFollowUp = null;
+    (c.history = c.history || []).push({ date: today(), note: 'Follow-ups turned off' });
+  });
+  if (ok) { toast('Follow-ups off'); render(); }
+}
+async function restartPlan(id) {
+  const ok = await change('Restarted follow-ups', d => {
+    const c = d.contacts.find(x => x.id === id); if (!c) return;
+    startPlan(c, c.plan || 'commercial', today());
+    (c.history = c.history || []).push({ date: today(), note: 'Follow-ups restarted' });
+  });
+  if (ok) { toast('Restarted · next ' + nice(db.contacts.find(x => x.id === id)?.nextFollowUp)); render(); }
+}
+
+/* ---------- pre-drafted follow-up messages ---------- */
+// Which template belongs to this contact's next follow-up.
+function stepKey(c) {
+  const n = Math.max(0, c.step || 0);
+  const count = prefix => SEQUENCE.filter(x => x.key.startsWith(prefix)).length;
+  if (c.plan === 'residential') return 'residential.' + Math.min(n, count('residential.') - 1);
+  const stage = ['short', 'medium', 'long'].includes(c.stage) ? c.stage : 'short';
+  const total = count('commercial.' + stage + '.');
+  return `commercial.${stage}.${stage === 'short' ? Math.min(n, total - 1) : n % total}`;
+}
+function stepTemplate(key) {
+  const base = SEQ[key] || SEQUENCE[0];
+  const o = (db.settings.sequence || {})[key] || {};
+  return { ...base, text: o.text ?? base.text, subject: o.subject ?? base.subject, body: o.body ?? base.body };
+}
+function fillTemplate(tpl, c) {
+  const vars = {
+    first: (c.name || '').trim().split(/\s+/)[0] || 'there',
+    need: (c.need || '').trim() || 'your roof project',
+    name: c.name || '', company: c.company || '', title: c.title || ''
+  };
+  let out = String(tpl || '').replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+  out = out.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+  // Capitalize the first letter of the message and of each sentence start after a placeholder.
+  out = out.replace(/(^|[.!?]\s+|\n)([a-z])/g, (m, p1, p2) => p1 + p2.toUpperCase());
+  return out.trim();
+}
+function templateDraft(c, kind) {
+  const T = stepTemplate(stepKey(c));
+  return kind === 'email' ? { subject: fillTemplate(T.subject, c), body: fillTemplate(T.body, c), from: 'template' } : { subject: '', body: fillTemplate(T.text, c), from: 'template' };
+}
+async function aiDraft(c, kind) {
+  const T = stepTemplate(stepKey(c));
+  const history = (c.history || []).slice(-6).map(h => `${h.date}: ${h.note}`).join('\n') || 'none yet';
+  const prompt = `You write follow-up messages for a roofing salesperson. Write the next ${kind === 'email' ? 'email' : 'text message'} to this potential customer.
+
+Customer: ${c.name || '(no name)'}${c.title ? ', ' + c.title : ''}${c.company ? ', ' + c.company : ''}
+Customer type: ${PLAN_LABEL[c.plan] || 'Commercial'}
+What they need (customer-facing wording): ${c.need || '(not filled in)'}
+Important: the customer has ALREADY RECEIVED A PRICE (a quote) for this work. Write as a post-quote follow-up: help them decide, surface what's in the way (price, timing, scope, trust, other decision makers) and move toward a yes or a start date. Never mention the dollar amount unless it is in the notes.
+Which follow-up this is: ${T.label} (${T.when})
+Last contact: ${c.lastContacted || 'none yet'}
+Salesperson's private notes:
+${c.notes || '(no notes)'}
+Recent history:
+${history}
+
+This step's approach: ${T.angle}
+This step's template (keep its angle, structure and call to action; personalize it with the notes):
+${kind === 'email' ? 'Subject: ' + T.subject + '\n' + T.body : T.text}
+
+Rules:
+- Make it about the specific thing they need, using details from the notes, so it could only have been written to this person.
+- Never say "just following up", "just checking in", "touching base" or "circling back".
+- One message, one job, one easy-to-answer ask. Make replying effortless.
+- Never copy private-sounding notes word for word. Leave out anything the customer should not read (opinions about them, internal reminders, prices they haven't been told).
+- Do not invent prices, dates, discounts, guarantees or facts that are not in the notes or the template.
+- Do not include the sender's name, company name or a signature.
+- Plain, warm, confident language. Address them by first name.
+${kind === 'email' ? '- Email: short subject line (under 7 words) and a short body (under 120 words). End with "Thanks!" and nothing after it.' : '- Text message: under 320 characters, no subject, no sign-off.'}
+
+Reply with ONLY a JSON object: {"subject": "...", "body": "..."}${kind === 'email' ? '' : ' (subject empty for a text)'}.`;
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': cfg.aiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: AI_MODEL, max_tokens: 700, messages: [{ role: 'user', content: prompt }] })
+  });
+  if (!r.ok) throw new Error(r.status === 401 ? 'Your Anthropic API key was not accepted.' : 'AI drafting failed (' + r.status + ').');
+  const j = await r.json();
+  const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+  const m = text.match(/\{[\s\S]*\}/); if (!m) throw new Error('The AI reply could not be read.');
+  const p = JSON.parse(m[0]);
+  return { subject: String(p.subject || '').trim(), body: String(p.body || '').trim(), from: 'ai' };
+}
+async function openCompose(id, kind) {
+  keepNote();
+  ui.compose = ui.compose === kind ? null : kind;
+  render();
+  if (!ui.compose) return;
+  const c = db.contacts.find(x => x.id === id); if (!c) return;
+  const key = id + ':' + kind;
+  if (!ui.drafts[key]) { ui.drafts[key] = templateDraft(c, kind); if (cfg.aiKey) await redraft(id, kind); else render(); }
+}
+async function redraft(id, kind) {
+  const c = db.contacts.find(x => x.id === id); if (!c) return;
+  const key = id + ':' + kind;
+  if (!cfg.aiKey) { ui.drafts[key] = templateDraft(c, kind); render(); return; }
+  ui.drafting = true; render();
+  try { ui.drafts[key] = await aiDraft(c, kind); }
+  catch (e) { ui.drafts[key] = { ...templateDraft(c, kind), err: e.message + ' Showing your template instead.' }; }
+  ui.drafting = false;
+  if (ui.viewId === id && ui.compose === kind) render();
+}
+function composeHTML(c) {
+  const kind = ui.compose, key = c.id + ':' + kind, d = ui.drafts[key] || { subject: '', body: '' };
+  const id = esc(c.id);
+  if (ui.drafting) return `<div class="compose"><div class="scanstate">Writing this step's message from your notes…</div></div>`;
+  const T = stepTemplate(stepKey(c));
+  return `<div class="compose">
+    <p class="note"><b>${esc(T.label)}</b> · ${esc(T.angle)}</p>
+    ${!c.need ? `<p class="note warn">Add "What they need" to this contact (Edit details) so the message names their exact project.</p>` : ''}
+    ${d.err ? `<p class="note warn">${esc(d.err)}</p>` : ''}
+    ${kind === 'email' ? `<label for="m_subject">Subject</label><input id="m_subject" value="${esc(d.subject)}" oninput="ui.drafts['${id}:email'].subject=this.value">` : ''}
+    <label for="m_body">${kind === 'email' ? 'Email' : 'Text message'} — edit before sending</label>
+    <textarea id="m_body" class="tall" oninput="ui.drafts['${id}:${kind}'].body=this.value">${esc(d.body)}</textarea>
+    <button class="btn" onclick="sendDraft('${id}','${kind}')">${kind === 'email' ? 'Open in Mail' : 'Open in Messages'}</button>
+    <div class="btnrow">
+      <button class="btn secondary" onclick="redraft('${id}','${kind}')">${cfg.aiKey ? 'Write a new draft' : 'Reset to template'}</button>
+      <button class="btn secondary" onclick="copyDraft('${id}','${kind}')">Copy</button>
+    </div>
+    ${cfg.aiKey ? '' : '<p class="note">This is the template for this step (Settings → Messages). Add an Anthropic API key in Settings to have Claude personalize each one from the contact\'s notes.</p>'}
+  </div>`;
+}
+function sendDraft(id, kind) {
+  const c = db.contacts.find(x => x.id === id); if (!c) return;
+  const d = ui.drafts[id + ':' + kind] || {};
+  const body = $('m_body')?.value ?? d.body ?? '';
+  let url;
+  if (kind === 'email') {
+    const subject = $('m_subject')?.value ?? d.subject ?? '';
+    url = `mailto:${encodeURIComponent(c.email || '').replace(/%40/g, '@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  } else {
+    url = `sms:${digits(c.phone)}${isIOS() ? '&' : '?'}body=${encodeURIComponent(body)}`;
+  }
+  if (!ui.cnote) ui.cnote = kind === 'email' ? 'Sent follow-up email' : 'Sent follow-up text';
+  window.location.href = url;
+  setTimeout(() => { render(); toast('Sent it? Tap "Mark as contacted".'); }, 800);
+}
+async function copyDraft(id, kind) {
+  const body = $('m_body')?.value || '';
+  const subject = $('m_subject')?.value;
+  try { await navigator.clipboard.writeText(subject ? subject + '\n\n' + body : body); toast('Copied'); } catch (e) { toast('Could not copy'); }
+}
+
+/* ---------- add / edit form ---------- */
+const FIELDS = [['name', 'Name'], ['title', 'Job title'], ['company', 'Company'], ['phone', 'Phone', 'tel'], ['email', 'Email', 'email'], ['website', 'Website', 'url'], ['address', 'Address']];
+function startAdd() {
+  ui.lastList = ui.tab === 'all' ? 'all' : 'due';
+  ui.tab = 'add'; ui.viewId = null;
+  ui.form = { plan: 'commercial', nextFollowUp: addDays(today(), stepsFor({ plan: 'commercial' })[0]), dateTouched: false, scanText: '' };
+  render(); window.scrollTo(0, 0);
+}
+function startEdit(id) {
+  const c = db.contacts.find(x => x.id === id); if (!c) return;
+  ui.tab = 'edit'; ui.viewId = id; ui.form = { ...c, dateTouched: true, scanText: '' };
+  render(); window.scrollTo(0, 0);
+}
+function formHTML() {
+  const f = ui.form || {};
+  const isEdit = ui.tab === 'edit';
+  const P = plans();
+  return `${isEdit ? `<button class="back" onclick="openContact('${esc(ui.viewId)}')">‹ Cancel</button>` : ''}
+  ${isEdit ? '' : `<label class="scan"><input type="file" accept="image/*" capture="environment" onchange="scanCard(this)">📷 Scan a business card</label>
+  <div class="scanstate" id="scanstate">${f.scanText ? 'Check the fields below and fix anything that looks off.' : 'Or type the details in below.'}</div>
+  ${f.scanText ? `<details><summary>Text found on the card</summary><pre>${esc(f.scanText)}</pre></details>` : ''}`}
+  ${FIELDS.map(([k, label, type]) => `<label for="f_${k}">${label}</label><input id="f_${k}" type="${type || 'text'}" value="${esc(f[k] || '')}" oninput="ui.form.${k}=this.value" ${k === 'name' ? 'autocapitalize="words"' : ''} ${type === 'email' || type === 'url' ? 'autocapitalize="off" autocorrect="off"' : ''}>`).join('')}
+  <label for="f_need">What they need <small class="muted">(goes into messages, so write it the way you'd say it to them)</small></label>
+  <input id="f_need" value="${esc(f.need || '')}" oninput="ui.form.need=this.value" placeholder="e.g. the leak over the loading dock">
+  <label for="f_notes">Private notes</label><textarea id="f_notes" oninput="ui.form.notes=this.value" placeholder="Where you met, what they need… (used to draft follow-up messages)">${esc(f.notes || '')}</textarea>
+  ${isEdit ? '' : `<label>Customer type</label>
+  ${seg([['commercial', 'Commercial', P.commercial.shortSteps.join(', ') + ' → monthly'], ['residential', 'Residential', P.residential.steps.join(', ') + ' → stop']], f.plan, `formPlan('{v}')`)}`}
+  <label for="f_next">${isEdit ? 'Next follow-up' : 'First follow-up'}</label>
+  <input id="f_next" type="date" value="${esc(f.nextFollowUp || '')}" onchange="ui.form.nextFollowUp=this.value;ui.form.dateTouched=true">
+  <button class="btn" id="savebtn" onclick="saveForm()">${isEdit ? 'Save changes' : 'Save contact'}</button>
+  ${isEdit ? `<button class="btn danger" onclick="deleteContact('${esc(ui.viewId)}')">Delete contact</button>` : ''}`;
+}
+function formPlan(plan) {
+  ui.form.plan = plan;
+  if (!ui.form.dateTouched) ui.form.nextFollowUp = addDays(today(), stepsFor({ plan })[0]);
+  render();
+}
+async function saveForm() {
+  const f = ui.form;
+  const clean = {};
+  FIELDS.forEach(([k]) => clean[k] = (f[k] || '').trim());
+  clean.notes = (f.notes || '').trim();
+  clean.need = (f.need || '').trim();
+  if (!clean.name && !clean.company) { alert('Add at least a name or a company.'); return; }
+  $('savebtn').disabled = true;
+  if (ui.tab === 'edit') {
+    const id = ui.viewId;
+    const next = f.nextFollowUp || null;
+    const ok = await change('Updated ' + (clean.name || clean.company), d => { const c = d.contacts.find(x => x.id === id); if (!c) return; Object.assign(c, clean); if (c.stage !== 'off') c.nextFollowUp = next; });
+    if (ok) { Object.keys(ui.drafts).forEach(k => k.startsWith(id) && delete ui.drafts[k]); toast('Saved'); openContact(id); } else $('savebtn').disabled = false;
+  } else {
+    const c = { id: newId(), ...clean, created: today(), lastContacted: null, history: [] };
+    startPlan(c, f.plan || 'commercial', today());
+    if (f.nextFollowUp) c.nextFollowUp = f.nextFollowUp;
+    const ok = await change('Added ' + (clean.name || clean.company), d => { d.contacts.push(c); });
+    if (ok) { toast('Saved · first follow-up ' + nice(c.nextFollowUp)); openContact(c.id); } else $('savebtn').disabled = false;
+  }
+}
+async function deleteContact(id) {
+  const c = db.contacts.find(x => x.id === id);
+  if (!confirm('Delete ' + (c?.name || c?.company || 'this contact') + '? This cannot be undone from the app.')) return;
+  const ok = await change('Deleted ' + (c?.name || c?.company || 'contact'), d => { d.contacts = d.contacts.filter(x => x.id !== id); });
+  if (ok) { toast('Deleted'); go('all'); }
+}
+
+/* ---------- business card scanning (runs on your phone) ---------- */
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload = res; s.onerror = () => rej(new Error('Could not load the card reader. Check your internet connection.'));
+    document.head.appendChild(s);
+  });
+}
+function prepImage(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 2000, scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, w, h);
+      const px = cx.getImageData(0, 0, w, h), d = px.data;
+      for (let i = 0; i < d.length; i += 4) { // grayscale + a little contrast
+        let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        g = Math.max(0, Math.min(255, (g - 128) * 1.35 + 128));
+        d[i] = d[i + 1] = d[i + 2] = g;
+      }
+      cx.putImageData(px, 0, 0);
+      URL.revokeObjectURL(img.src);
+      res(cv);
+    };
+    img.onerror = () => rej(new Error('Could not open that photo.'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+const AI_MODEL = 'claude-haiku-5-5';
+function photoForAI(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1568, scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * scale); cv.height = Math.round(img.naturalHeight * scale);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(img.src);
+      res(cv.toDataURL('image/jpeg', 0.85).split(',')[1]);
+    };
+    img.onerror = () => rej(new Error('Could not open that photo.'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function readCardWithAI(file) {
+  const b64 = await photoForAI(file);
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': cfg.aiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({
+      model: AI_MODEL, max_tokens: 800,
+      messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } },
+        { type: 'text', text: 'This is a photo of a business card. Read it and reply with ONLY a JSON object, no other text, with these keys: name, title, company, phone, email, website, address, notes, scanText. ' +
+          'name = the person\'s full name. title = their job title. company = the business name (use the logo text if that is the only place it appears). ' +
+          'phone = the best number to reach the person (prefer mobile/cell or direct over office; never a fax), formatted like (555) 555-5555 for US numbers. ' +
+          'website without https://. address = one line. notes = any other useful details on the card (extra phone numbers labeled, services offered, license numbers), or "". ' +
+          'scanText = all the text you can read on the card, line by line. Use "" for anything not on the card. Do not guess or invent details.' }
+      ] }]
+    })
+  });
+  if (!r.ok) {
+    let msg = 'AI card reading failed (' + r.status + ').';
+    if (r.status === 401) msg = 'Your Anthropic API key was not accepted. Check it in Settings.';
+    else if (r.status === 400) { try { const j = await r.json(); msg = 'AI card reading: ' + (j.error?.message || 'bad request'); } catch (e) {} }
+    else if (r.status === 402 || r.status === 403) msg = 'Your Anthropic account may be out of credit. Check console.anthropic.com.';
+    throw new Error(msg);
+  }
+  const j = await r.json();
+  const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+  const m = text.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('The AI reply could not be read.');
+  const p = JSON.parse(m[0]);
+  const out = {};
+  ['name', 'title', 'company', 'phone', 'email', 'website', 'address', 'notes', 'scanText'].forEach(k => { if (typeof p[k] === 'string') out[k] = p[k].trim(); });
+  if (out.email) out.email = out.email.toLowerCase();
+  if (out.website) out.website = out.website.replace(/^https?:\/\//i, '');
+  return out;
+}
+async function scanCard(input) {
+  const file = input.files && input.files[0]; if (!file) return;
+  const st = $('scanstate');
+  if (cfg.aiKey) {
+    try {
+      st.textContent = 'Reading card with AI…';
+      const p = await readCardWithAI(file);
+      Object.entries(p).forEach(([k, v]) => { if (v && k !== 'scanText' && !(ui.form[k] || '').trim()) ui.form[k] = v; });
+      ui.form.scanText = p.scanText || '';
+      render();
+      const found = FIELDS.filter(([k]) => p[k]).length;
+      $('scanstate').textContent = found ? `Found ${found} field${found === 1 ? '' : 's'}. Give them a quick check.` : 'Couldn\'t make out much — try a closer, well-lit photo, or type it in.';
+      input.value = '';
+      return;
+    } catch (e) {
+      st.textContent = e.message + ' Trying the free reader instead…';
+      await new Promise(r => setTimeout(r, 1200));
+    }
+  }
+  try {
+    st.textContent = 'Getting the card reader ready…';
+    await loadTesseract();
+    const canvas = await prepImage(file);
+    const { data } = await Tesseract.recognize(canvas, 'eng', {
+      logger: m => { if (m.status === 'recognizing text') st.textContent = 'Reading card… ' + Math.round(m.progress * 100) + '%'; }
+    });
+    const p = parseCard(data);
+    // keep anything you already typed; fill in the rest
+    Object.entries(p).forEach(([k, v]) => { if (v && k !== 'scanText' && !(ui.form[k] || '').trim()) ui.form[k] = v; });
+    ui.form.scanText = p.scanText;
+    render();
+    const found = FIELDS.filter(([k]) => p[k]).length;
+    $('scanstate').textContent = found ? `Found ${found} field${found === 1 ? '' : 's'}. Check them and fix anything that looks off.` : 'Couldn\'t make out much — try a closer, well-lit photo, or type it in.';
+  } catch (e) {
+    st.textContent = e.message || 'Something went wrong reading the card.';
+  } finally { input.value = ''; }
+}
+
+const TITLE_WORDS = /\b(owner|founder|co-?founder|president|vice|vp|ceo|cfo|coo|cto|cmo|chief|director|manager|mgr|supervisor|partner|principal|associate|agent|broker|realtor|consultant|specialist|coordinator|representative|rep|sales|account|executive|engineer|architect|designer|attorney|lawyer|counsel|accountant|cpa|advisor|adviser|officer|administrator|assistant|analyst|developer|technician|superintendent|estimator|foreman|buyer|purchasing|marketing|operations|lead|head|dr\.?|md|dds|phd|esq)\b/i;
+const COMPANY_WORDS = /\b(inc|inc\.|llc|l\.l\.c\.?|ltd|corp|corporation|co\.|company|companies|group|partners|associates|holdings|services|solutions|enterprises|industries|international|realty|properties|construction|builders|contracting|consulting|agency|studio|studios|bank|insurance|financial|capital|law|legal|firm|labs|technologies|technology|systems|supply|logistics|manufacturing|media|marketing|design|restaurant|cafe|clinic|dental|medical|health)\b/i;
+const FREE_MAIL = /^(gmail|yahoo|hotmail|outlook|aol|icloud|me|mac|live|msn|comcast|att|sbcglobal|verizon|protonmail|proton)\./i;
+
+function formatPhone(raw) {
+  const d = raw.replace(/\D/g, '');
+  const n = d.length === 11 && d[0] === '1' ? d.slice(1) : d;
+  return n.length === 10 ? `(${n.slice(0, 3)}) ${n.slice(3, 6)}-${n.slice(6)}` : raw.trim();
+}
+function parseCard(data) {
+  let lines = (data.lines || []).map(l => ({ text: (l.text || '').replace(/\s+/g, ' ').trim(), h: l.bbox ? (l.bbox.y1 - l.bbox.y0) : 0 }));
+  if (!lines.length) lines = String(data.text || '').split('\n').map(t => ({ text: t.replace(/\s+/g, ' ').trim(), h: 0 }));
+  lines = lines.filter(l => l.text.length > 1 && /[A-Za-z0-9]/.test(l.text));
+  const used = new Set();
+  const out = { scanText: lines.map(l => l.text).join('\n') };
+
+  // email
+  lines.forEach((l, i) => {
+    const m = l.text.replace(/\s*@\s*/g, '@').match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    if (m && !out.email) { out.email = m[0].toLowerCase(); used.add(i); }
+  });
+  // phone — prefer mobile/cell/direct, skip fax
+  const phoneRe = /(\+?1[\s.\-]?)?\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}/g;
+  let phones = [];
+  lines.forEach((l, i) => {
+    const ms = l.text.match(phoneRe); if (!ms) return;
+    used.add(i);
+    const isFax = /\b(fax|f)\s*[:.]?\s*\(?\d/i.test(l.text) && !/\b(cell|mobile|m|c|tel|t|phone|p|o|office|direct|d)\s*[:.]/i.test(l.text);
+    const isMobile = /\b(cell|mobile|mob|m|c)\s*[:.]/i.test(l.text);
+    const isDirect = /\b(direct|d|tel|t|phone|p|o|office|ph)\s*[:.]/i.test(l.text);
+    ms.forEach(p => phones.push({ p, score: isFax ? -1 : isMobile ? 3 : isDirect ? 2 : 1 }));
+  });
+  phones.sort((a, b) => b.score - a.score);
+  if (phones.length && phones[0].score >= 0) out.phone = formatPhone(phones[0].p);
+  // website
+  lines.forEach((l, i) => {
+    if (out.website || l.text.includes('@')) return;
+    const m = l.text.match(/\b(?:https?:\/\/)?(?:www\.)?[a-z0-9][a-z0-9\-]*(?:\.[a-z0-9\-]+)*\.(?:com|net|org|biz|io|co|us|info|ai|app|dev|me|pro|law|tech|store|shop)(?:\/[^\s]*)?\b/i);
+    if (m) { out.website = m[0].replace(/^https?:\/\//i, '').toLowerCase(); used.add(i); }
+  });
+  // address — street line plus "City, ST 12345"
+  const streetRe = /^\s*\d{1,6}\s+.*\b(st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive|ln|lane|way|ct|court|pl|place|pkwy|parkway|hwy|highway|cir|circle|trl|trail|suite|ste|floor|fl)\b\.?/i;
+  const cityRe = /\b[A-Za-z .'-]+,?\s+[A-Z]{2}\.?\s+\d{5}(-\d{4})?\b/;
+  const addr = [];
+  lines.forEach((l, i) => {
+    if (used.has(i)) return;
+    if (streetRe.test(l.text) || cityRe.test(l.text) || /\b(suite|ste\.?|p\.?o\.? box)\b/i.test(l.text)) { addr.push(l.text.replace(/\s*[|•·]\s*/g, ', ')); used.add(i); }
+  });
+  if (addr.length) out.address = addr.join(', ');
+
+  // remaining text lines
+  const rest = lines.map((l, i) => ({ ...l, i })).filter(l => !used.has(l.i) && !/\d{3,}/.test(l.text) && !/@|www\.|https?:/i.test(l.text));
+  const take = l => { used.add(l.i); };
+  const t = rest.find(l => TITLE_WORDS.test(l.text) && l.text.split(' ').length <= 8);
+  if (t) { out.title = t.text; take(t); }
+  const c = rest.find(l => !used.has(l.i) && COMPANY_WORDS.test(l.text));
+  if (c) { out.company = c.text; take(c); }
+  const nameLike = l => {
+    const w = l.text.replace(/,?\s+(jr|sr|ii|iii|iv)\.?$/i, '').split(' ');
+    return w.length >= 2 && w.length <= 4 && w.every(x => /^[A-Z][a-zA-Z'’.\-]*$/.test(x) || /^[A-Z]\.?$/.test(x)) && !COMPANY_WORDS.test(l.text) && !TITLE_WORDS.test(l.text);
+  };
+  const isCaps = l => (l.text === l.text.toUpperCase() ? 1 : 0);
+  const names = rest.filter(l => !used.has(l.i) && nameLike(l)).sort((a, b) => (isCaps(a) - isCaps(b)) || (b.h - a.h));
+  if (names.length) { out.name = names[0].text; take(names[0]); }
+  if (!out.company) {
+    const dom = (out.email || '').split('@')[1] || out.website?.replace(/^www\./, '') || '';
+    const left = rest.filter(l => !used.has(l.i) && l.text.length >= 3).sort((a, b) => b.h - a.h);
+    if (left.length && left[0].h > 0) { out.company = left[0].text; take(left[0]); }
+    else if (dom && !FREE_MAIL.test(dom)) { const base = dom.split('.')[0]; out.company = base.charAt(0).toUpperCase() + base.slice(1); }
+  }
+  return out;
+}
+
+/* ---------- settings ---------- */
+function settingsHTML(first) {
+  const c = cfg || {};
+  if (first) return `<p class="note" style="font-size:16px;color:var(--ink)">Connect this app to your private GitHub data repository. You only do this once on this phone.</p>${connectionHTML(c, true)}`;
+  const P = plans();
+  const colors = db.settings.colors || DEFAULT_COLORS;
+  return `${connectionHTML(c, false)}
+  <h2>Follow-up plans</h2>
+  <div class="card pad">
+    <b>Commercial</b>
+    <label for="p_cs">Short stage — days between each follow-up</label>
+    <input id="p_cs" value="${esc(P.commercial.shortSteps.join(', '))}" inputmode="numeric">
+    <div class="three">
+      <div><label for="p_md">Medium: every (days)</label><input id="p_md" type="number" inputmode="numeric" min="1" value="${esc(P.commercial.mediumDays)}"></div>
+      <div><label for="p_tl">Medium → Long after (months)</label><input id="p_tl" type="number" inputmode="numeric" min="0" value="${esc(P.commercial.toLongMonths)}"></div>
+      <div><label for="p_ld">Long: every (days)</label><input id="p_ld" type="number" inputmode="numeric" min="1" value="${esc(P.commercial.longDays)}"></div>
+    </div>
+    <p class="note">Short runs through its list, then moves to Medium. Medium moves to Long after the months above (0 = never). Long repeats until you turn follow-ups off.</p>
+    <b>Residential</b>
+    <label for="p_rs">Days between each follow-up, then stop</label>
+    <input id="p_rs" value="${esc(P.residential.steps.join(', '))}" inputmode="numeric">
+  </div>
+  <p class="note">Changes apply from each contact's next follow-up.</p>
+  <button class="btn secondary" onclick="savePlans()">Save plans</button>
+
+  <h2>Messages</h2>
+  <p class="note">Every follow-up step has its own message. ${cfg.aiKey ? '<b>Claude personalizes each one</b> from the contact\'s notes, keeping the step\'s angle.' : 'Add an Anthropic API key under Card scanning &amp; AI to have Claude personalize each one from the contact\'s notes.'} Placeholders: {first} = first name, {need} = What they need.</p>
+  <div class="card list">${SEQUENCE.map(base => { const t = stepTemplate(base.key), k = esc(base.key), changed = !!(db.settings.sequence || {})[base.key]; return `<details class="tpl"><summary><b>${esc(base.label)}</b>${changed ? ' <span class="badge plain">edited</span>' : ''}<br><small class="muted">${esc(base.when)} · ${esc(base.angle)}</small></summary>
+    <label>Text message</label><textarea data-k="${k}" data-f="text">${esc(t.text)}</textarea>
+    <label>Email subject</label><input data-k="${k}" data-f="subject" value="${esc(t.subject)}">
+    <label>Email body</label><textarea class="tall" data-k="${k}" data-f="body">${esc(t.body)}</textarea>
+    <div class="btnrow"><button class="btn secondary" onclick="saveStep('${k}')">Save</button>${changed ? `<button class="btn secondary" onclick="resetStep('${k}')">Reset to original</button>` : ''}</div>
+  </details>`; }).join('')}</div>
+
+  <h2>Brand colors</h2>
+  <div class="three">
+    <div><label for="s_brand_hex">Header</label><div class="colorpick"><input id="s_brand" type="color" value="${esc(colors.brand)}" oninput="$('s_brand_hex').value=this.value;previewColors()"><input id="s_brand_hex" value="${esc(colors.brand)}" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="syncHex('brand')"></div></div>
+    <div><label for="s_accent_hex">Buttons &amp; highlights</label><div class="colorpick"><input id="s_accent" type="color" value="${esc(colors.accent)}" oninput="$('s_accent_hex').value=this.value;previewColors()"><input id="s_accent_hex" value="${esc(colors.accent)}" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="syncHex('accent')"></div></div>
+  </div>
+  <p class="note">Tap a swatch to pick a color, or type an exact hex code like #C8102E. Saved colors show on every phone you use, and in the daily email.</p>
+  <div class="btnrow"><button class="btn secondary" onclick="saveColors()">Save colors</button><button class="btn secondary" onclick="applyColors(DEFAULT_COLORS);render()">Reset</button></div>
+
+  <h2>Card scanning &amp; AI</h2>
+  <label for="s_ai">Anthropic API key (optional)</label>
+  <input id="s_ai" type="password" value="${esc(c.aiKey || '')}" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="sk-ant-…">
+  <p class="note">${c.aiKey ? '<b>AI is on.</b> ' : 'Without a key, cards are read by the free on-phone reader and messages come from the step templates. '}With a key, Claude reads card photos and writes follow-up drafts from your notes — roughly a cent each. The key is stored only on this phone.</p>
+  <button class="btn secondary" onclick="saveAiKey()">Save key</button>
+
+  <h2>This phone</h2>
+  <button class="btn secondary" onclick="refresh()">Reload contacts from GitHub</button>
+  <button class="btn danger" onclick="if(confirm('Disconnect this phone? Your contacts stay safe on GitHub.')){localStorage.removeItem(CFG_KEY);cfg=null;loaded=false;render()}">Disconnect this phone</button>`;
+}
+function connectionHTML(c, first) {
+  return `<h2>GitHub connection</h2>
+  <label for="s_owner">Your GitHub username</label>
+  <input id="s_owner" value="${esc(c.owner || '')}" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. janesmith">
+  <label for="s_repo">Data repository name</label>
+  <input id="s_repo" value="${esc(c.repo || 'crm-data')}" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <label for="s_token">GitHub key (personal access token)</label>
+  <input id="s_token" type="password" value="${esc(c.token || '')}" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…">
+  <p class="note">The key is stored only on this phone. It is never put in your app or data repository.</p>
+  <button class="btn ${first ? '' : 'secondary'}" onclick="saveConnection()">${first ? 'Connect' : 'Save & test connection'}</button>`;
+}
+async function saveConnection() {
+  const next = { ...(cfg || {}), owner: $('s_owner').value.trim().replace(/^@/, ''), repo: $('s_repo').value.trim(), token: $('s_token').value.trim() };
+  if (!next.owner || !next.repo || !next.token) { alert('Fill in all three boxes.'); return; }
+  const prev = cfg; cfg = next;
+  setStatus('Connecting…');
+  try { await loadData(); writeConfig(next); ui.loadError = null; setStatus(''); toast('Connected'); go('due'); }
+  catch (e) { cfg = prev; setStatus(''); alert('Could not connect.\n\n' + e.message); }
+}
+function parseSteps(s) {
+  const arr = String(s).split(/[^\d]+/).filter(Boolean).map(n => parseInt(n, 10)).filter(n => n >= 1);
+  return arr.length ? arr : null;
+}
+async function savePlans() {
+  const cs = parseSteps($('p_cs').value), rs = parseSteps($('p_rs').value);
+  const md = parseInt($('p_md').value, 10), tl = parseInt($('p_tl').value, 10), ld = parseInt($('p_ld').value, 10);
+  if (!cs || !rs) { alert('Enter the follow-up days as numbers separated by commas, like 3, 5, 7.'); return; }
+  if (!(md >= 1) || !(ld >= 1) || !(tl >= 0)) { alert('Medium and Long need a number of days (1 or more), and the switch needs a number of months (0 or more).'); return; }
+  const ok = await change('Updated follow-up plans', d => { d.settings.plans = { commercial: { shortSteps: cs, mediumDays: md, toLongMonths: tl, longDays: ld }, residential: { steps: rs } }; });
+  if (ok) { toast('Plans saved'); render(); }
+}
+async function saveStep(key) {
+  const val = f => document.querySelector(`[data-k="${key}"][data-f="${f}"]`).value;
+  const o = { text: val('text'), subject: val('subject'), body: val('body') };
+  const base = SEQ[key];
+  const same = o.text === base.text && o.subject === base.subject && o.body === base.body;
+  const ok = await change('Updated message: ' + base.label, d => { d.settings.sequence = d.settings.sequence || {}; if (same) delete d.settings.sequence[key]; else d.settings.sequence[key] = o; });
+  if (ok) { ui.drafts = {}; toast('Saved'); render(); }
+}
+async function resetStep(key) {
+  if (!confirm('Put this message back to the original?')) return;
+  const ok = await change('Reset message: ' + SEQ[key].label, d => { if (d.settings.sequence) delete d.settings.sequence[key]; });
+  if (ok) { ui.drafts = {}; toast('Reset'); render(); }
+}
+function previewColors() { applyColors({ brand: $('s_brand').value, accent: $('s_accent').value }); }
+function syncHex(which) {
+  let v = $('s_' + which + '_hex').value.trim(); if (v && v[0] !== '#') v = '#' + v;
+  if (/^#[0-9a-f]{6}$/i.test(v)) { $('s_' + which).value = v.toLowerCase(); previewColors(); }
+}
+async function saveColors() {
+  const colors = { brand: $('s_brand').value, accent: $('s_accent').value };
+  const ok = await change('Updated brand colors', d => { d.settings = { ...d.settings, colors }; });
+  if (ok) { applyColors(colors); toast('Colors saved'); }
+}
+function saveAiKey() {
+  const k = $('s_ai').value.trim();
+  if (k && !k.startsWith('sk-ant-')) { alert('That doesn\'t look like an Anthropic API key. It should start with sk-ant-'); return; }
+  writeConfig({ ...cfg, aiKey: k || undefined });
+  ui.drafts = {};
+  toast(k ? 'AI is on' : 'AI is off');
+  render();
+}
+
+/* ---------- start ---------- */
+render();
+if (cfg) refresh();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cfg && ['due', 'all'].includes(ui.tab)) refresh(); });
+</script>
+</body>
+</html>
